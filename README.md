@@ -110,3 +110,11 @@ dari dialog macOS sampai ke kertas memerlukan Mac dan printer fisik.
 - Tata letak pita, pemisahan tinta, dan halftoning Draft pada DCP-T310. [Dokumentasi BRHBP](https://github.com/msshhp/esp32-brother-printserver/blob/main/docs/BRHBP.md)
 - Contoh integrasi filter CUPS di macOS pada Brother DCP-T420W. [Catatan kompatibilitas macOS](https://github.com/hwisu/DCP-T420W/blob/main/TECHY_README.md#macos-compatibility)
 - Spesifikasi, media, pemeliharaan, dan pesan LCD Brother. [Panduan Pengguna Online](https://support.brother.com/g/s/id/htmldoc/mfc/cv_dcp310/idn/manual/index.html#GUID-47F1B460-CBDF-4AEF-AF25-32BD1B6A56CA_98) · [Panduan Referensi dan manual lainnya](https://support.brother.com/g/b/manualtop.aspx?c=id&lang=en&prod=dcpt310_all)
+
+## Lisensi
+
+Kode proyek yang hak ciptanya dimiliki pengelola dilisensikan untuk tujuan
+nonkomersial sesuai ketentuan PolyForm Noncommercial 1.0.0. [Teks lisensi](LICENSE)
+
+Komponen pihak ketiga mengikuti lisensinya masing-masing.
+[Pemberitahuan libusb](macos/LICENSE-libusb.txt) · [Pemberitahuan referensi pemindaian](docs/usb-scan.md#lisensi-referensi-pembingkaian-raster)
