@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="console-token" content="{{ token }}">
+    <title>Pusat Cetak DCP-T310</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='console.css') }}">
+    <script defer src="{{ url_for('static', filename='console.js') }}"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="device-icon" aria-hidden="true"></span>
+            <div><strong>DCP-T310</strong><small>Pusat Cetak</small></div>
+        </div>
+        <nav aria-label="Panel kontrol">
+            <button class="nav-button" type="button" data-view="queue" aria-current="page"><span aria-hidden="true">▤</span>Antrean</button>
+            <button class="nav-button" type="button" data-view="print"><span aria-hidden="true">◫</span>Cetak PDF</button>
+            <button class="nav-button" type="button" data-view="scan"><span aria-hidden="true">⌗</span>Pindai</button>
+            <button class="nav-button" type="button" data-view="held"><span aria-hidden="true">◇</span>Job PIN</button>
+            <button class="nav-button" type="button" data-view="device"><span aria-hidden="true">◎</span>Perangkat</button>
+        </nav>
+        <div class="side-footer"><span class="dot" id="connection-dot"></span><span id="connection">Membuka CUPS…</span></div>
+    </aside>
+
+    <main class="workspace">
+        <header class="toolbar">
+            <h1 id="view-title">Antrean cetak</h1>
+            <div class="toolbar-actions">
+                <label class="queue-choice" for="queue-select"><span>Printer</span>
+                    <select id="queue-select" aria-label="Pilih antrean printer"><option>Memuat…</option></select>
+                </label>
+                <button type="button" class="quiet" id="refresh">Segarkan</button>
+            </div>
+        </header>
+        <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+
+        <section id="view-queue" class="view" aria-label="Antrean cetak">
+            <div class="overview card">
+                <div>
+                    <div class="status-pill"><span class="dot" id="state-dot"></span><span id="printer-state">Memeriksa antrean…</span></div>
+                    <h2>Brother DCP-T310</h2>
+                    <p id="queue-summary">Pilih antrean CUPS untuk melihat job dan statusnya.</p>
+                    <button type="button" class="quiet" id="queue-toggle" hidden>Jeda antrean</button>
+                </div>
+                <div class="metric"><span>Job aktif</span><strong id="active-count">—</strong></div>
+            </div>
+            <article class="card">
+                <div class="section-head">
+                    <h2>Job cetak</h2>
+                    <div class="section-actions">
+                        <div class="segmented" aria-label="Daftar job">
+                            <button type="button" data-history="false" aria-pressed="true">Aktif</button>
+                            <button type="button" data-history="true" aria-pressed="false">Riwayat</button>
+                        </div>
+                        <button type="button" class="primary" data-go="print">Cetak PDF</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table id="jobs-table" hidden>
+                        <thead><tr><th scope="col">Dokumen</th><th scope="col">Status</th><th scope="col">Prioritas</th><th scope="col">Aksi</th></tr></thead>
+                        <tbody id="jobs-list"></tbody>
+                    </table>
+                </div>
+                <p id="job-empty" class="empty">Memuat daftar job…</p>
+            </article>
+            <div class="columns">
+                <article class="card">
+                    <h2>Level tinta</h2>
+                    <div id="supply-list" class="supplies"><p class="muted">Menunggu data CUPS.</p></div>
+                </article>
+                <article class="card">
+                    <h2>Pesan perangkat</h2>
+                    <p class="muted wrap" id="device-message">Menunggu data CUPS.</p>
+                    <button type="button" class="quiet" data-go="device">Buka perangkat</button>
+                </article>
+            </div>
+        </section>
+
+        <section id="view-print" class="view" aria-label="Cetak PDF" hidden>
+            <form id="print-form" class="card">
+                <div class="section-head"><h2>Dokumen</h2></div>
+                <label class="upload">
+                    <span>Pilih file PDF</span>
+                    <input type="file" name="pdf" accept="application/pdf,.pdf" required>
+                </label>
+                <div class="fields">
+                    <label for="paper">Ukuran kertas
+                        <select id="paper" name="PageSize" data-option="PageSize">
+                            <option value="A4">A4</option><option value="Letter">Letter</option><option value="4x6">Foto 4 × 6 inci</option>
+                        </select>
+                    </label>
+                    <label data-field="cupsPrintQuality">Kualitas<select name="cupsPrintQuality" data-option="cupsPrintQuality"></select></label>
+                    <label data-field="ColorModel">Warna<select name="ColorModel" data-option="ColorModel"></select></label>
+                    <label>Salinan<input type="number" name="copies" min="1" max="9999" value="1" required></label>
+                    <label data-field="BR310Ink">Penggunaan tinta<select name="BR310Ink" data-option="BR310Ink"></select></label>
+                    <label data-field="BR310Profile">Profil CMYK<select name="BR310Profile" data-option="BR310Profile"></select></label>
+                </div>
+                <hr>
+                <div class="fields">
+                    <label>Tata letak
+                        <select name="layout" id="layout">
+                            <option value="fit">Sesuai halaman</option>
+                            <option value="n-up">Beberapa halaman per lembar</option>
+                            <option value="booklet">Buklet</option>
+                            <option value="poster">Poster</option>
+                        </select>
+                    </label>
+                    <label id="n-up-field" hidden>Halaman per lembar
+                        <select name="n_up"><option>2</option><option>4</option><option>6</option><option>9</option><option>16</option></select>
+                    </label>
+                    <label id="scale-field" hidden>Skala poster (%)
+                        <input type="number" name="scale" min="0.1" step="any" value="100" required>
+                    </label>
+                    <label>Sisi PDF
+                        <select name="side"><option value="both">Semua sisi</option><option value="front">Sisi depan</option><option value="back">Sisi belakang</option></select>
+                    </label>
+                    <label data-field="BR310Watermark">Watermark driver<select name="BR310Watermark" data-option="BR310Watermark"></select></label>
+                    <label>Watermark khusus<input name="label" type="text" maxlength="100" placeholder="Opsional"></label>
+                </div>
+                <label class="checkbox"><input type="checkbox" name="reverse"> Balik urutan lembar</label>
+                <label class="checkbox"><input type="checkbox" name="hold"> Tahan job di antrean CUPS setelah dikirim</label>
+                <p class="muted" id="layout-help" hidden>Cetak sisi depan lebih dulu, lalu masukkan kembali kertas untuk sisi belakang.</p>
+                <div class="form-actions">
+                    <button type="submit" class="primary" value="print" id="submit-print">Cetak PDF</button>
+                    <button type="submit" class="quiet" value="download">Unduh PDF siap cetak</button>
+                    <button type="button" class="ghost" id="save-defaults">Simpan default driver</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="view-scan" class="view" aria-label="Pindai" hidden>
+            <article class="card">
+                <div class="section-head"><h2>Pemindai</h2><button type="button" class="quiet" id="list-scanners">Cari pemindai</button></div>
+                <p id="scanner-message" class="muted" role="status">Nyalakan DCP-T310 dan hubungkan lewat USB.</p>
+                <form id="scan-form" hidden>
+                    <div class="fields">
+                        <label>Pemindai<select id="scanner-select" name="device"></select></label>
+                        <label data-direct>Resolusi (dpi)
+                            <select name="dpi"><option value="150">150</option><option value="300" selected>300</option><option value="600">600</option></select>
+                        </label>
+                        <label data-sane hidden>Resolusi (dpi)<input type="number" name="dpi" value="300" min="1" max="19200" required disabled></label>
+                        <label data-direct>Area kaca
+                            <select name="paper"><option>A4</option><option>Letter</option><option>A5</option></select>
+                        </label>
+                        <label data-direct>Warna
+                            <select name="mode"><option value="color">Warna</option><option value="gray">Grayscale</option></select>
+                        </label>
+                        <label>Format
+                            <select name="format"><option value="png">PNG</option><option value="pdf">PDF satu halaman</option></select>
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="primary">Mulai pindai</button>
+                        <button type="button" class="quiet" id="cancel-scan" hidden>Hentikan pemindaian</button>
+                    </div>
+                </form>
+            </article>
+        </section>
+
+        <section id="view-held" class="view" aria-label="Job PIN" hidden>
+            <form class="card" id="hold-form">
+                <h2>Tahan PDF dengan PIN</h2>
+                <p class="muted">PDF tersimpan terenkripsi di komputer ini sampai PIN dimasukkan.</p>
+                <div class="fields">
+                    <label>Dokumen<input name="pdf" type="file" accept="application/pdf,.pdf" required></label>
+                    <label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required></label>
+                </div>
+                <button class="primary" type="submit">Tahan PDF</button>
+            </form>
+            <article class="card">
+                <h2>PDF tertahan</h2>
+                <p class="muted">Pelepasan menggunakan pengaturan default antrean yang dipilih.</p>
+                <ul class="held-list" id="held-list"></ul>
+                <p class="empty" id="held-empty">Belum ada PDF tertahan.</p>
+            </article>
+        </section>
+
+        <section id="view-device" class="view" aria-label="Perangkat" hidden>
+            <div class="columns">
+                <article class="card">
+                    <h2>Status USB</h2>
+                    <p class="muted">Periksa sinyal kertas habis, perangkat siap, dan kesalahan umum.</p>
+                    <button type="button" class="quiet" id="usb-check">Baca status USB</button>
+                    <pre id="usb-result" hidden></pre>
+                </article>
+                <article class="card">
+                    <h2>Kualitas cetak</h2>
+                    <p class="muted">Cetak satu halaman A4 berisi blok warna, gradasi, dan garis.</p>
+                    <div class="test-controls">
+                        <label>Kualitas uji<select id="test-quality" disabled><option value="Normal">Normal</option></select></label>
+                        <button type="button" class="primary" id="test-print">Cetak halaman uji</button>
+                    </div>
+                </article>
+            </div>
+            <article class="card">
+                <h2>Pesan LCD</h2>
+                <label class="lcd-field">Pilih pesan yang terlihat di layar printer
+                    <select id="lcd-code" aria-describedby="lcd-diagnosis">
+                        <option value="">Pilih pesan…</option>
+                        <option value="paper-jam" data-guidance="Cabut daya dan ikuti petunjuk bergambar untuk DCP-T310 di manual halaman 87–91. Periksa area baki dan penutup belakang sampai semua sobekan terangkat.">Paper Jam (Kertas Macet)</option>
+                        <option value="no-paper" data-guidance="Isi ulang baki dan tekan Mono Start atau Colour Start. Jika memakai slot manual, masukkan kembali satu lembar tepat di tengah dan ikuti pesan LCD.">No Paper Fed (Tdk Ada Krts Msk)</option>
+                        <option value="paper-size" data-guidance="Samakan ukuran pada dialog Print dengan kertas di baki. Atur pemandu sesuai lebar kertas yang dimuat dalam posisi potret, lalu ikuti petunjuk LCD.">Size Mismatch (Ukuran Tdk Cocok)</option>
+                        <option value="tray" data-guidance="Dorong baki sampai masuk sepenuhnya. Jika tertahan, tarik kembali dan periksa kertas atau benda asing di jalur baki.">Tray not detected (Baki tak deteksi)</option>
+                        <option value="ink-low" data-guidance="Lihat level sebenarnya lewat jendela tangki. Isi ulang warna yang berada pada atau di bawah garis minimum, lalu konfirmasi pada LCD hanya untuk warna yang baru diisi.">Ink Low (TntaRndh)</option>
+                        <option value="ink-box" data-guidance="Kotak penyerap tinta perlu diganti. Hubungi Brother atau pusat servis resmi setempat.">InkBox Full / InkBox NearFull</option>
+                        <option value="ink-cover" data-guidance="Tutup penutup tangki tinta sampai terkunci.">Close ink cover (TutupCoverTinta)</option>
+                        <option value="scanner-cover" data-guidance="Angkat lalu tutup kembali penutup pemindai. Periksa agar kabel USB melewati alur kabel dan keluar dari belakang printer.">Cover is Open (Penutup Terbuka)</option>
+                        <option value="temperature" data-guidance="Sesuaikan suhu ruangan, tunggu printer mencapai suhu ruang, lalu coba lagi.">High Temperature / Low Temperature</option>
+                        <option value="print-unable" data-guidance="Periksa benda asing dan sobekan kertas dari bawah penutup pemindai. Jika pesan bertahan, cabut daya beberapa menit lalu sambungkan kembali.">Print Unable XX (Tdk bs Mencetak XX)</option>
+                        <option value="scan-unable" data-guidance="Putuskan daya printer selama beberapa menit lalu sambungkan kembali. Catat kode XX jika masalah berlanjut.">Scan Unable XX (Tdk bs Memindai XX)</option>
+                    </select>
+                </label>
+                <p id="lcd-diagnosis" class="lcd-guidance" role="status" hidden></p>
+            </article>
+            <article class="card">
+                <h2>Perawatan dari panel printer</h2>
+                <details class="guide">
+                    <summary>Cek pola nosel</summary>
+                    <ol>
+                        <li>Pilih <strong>Menu → Maintenance → ImproveQuality → Check Quality</strong>. Tekan <strong>OK</strong> pada setiap pilihan, lalu <strong>Colour Start</strong>.</li>
+                        <li>Periksa keempat blok warna. Pilih <strong>Yes</strong> jika garisnya lengkap, lalu tekan <strong>Stop/Exit</strong>.</li>
+                        <li>Jika ada garis putus, pilih <strong>No</strong>. Cocokkan pola setiap warna dengan hasil cetak. Ikuti arahan LCD untuk membersihkan dan mencetak ulang pola.</li>
+                    </ol>
+                </details>
+                <details class="guide">
+                    <summary>Bersihkan kepala cetak</summary>
+                    <ol>
+                        <li>Pilih <strong>Menu → Maintenance → Cleaning</strong>.</li>
+                        <li>Pilih <strong>Black</strong>, <strong>Colour</strong>, atau <strong>All</strong>, kemudian tingkat <strong>Normal</strong>, <strong>Strong</strong>, atau <strong>Strongest</strong>. Tekan <strong>OK</strong> pada setiap pilihan.</li>
+                        <li>Tekan <strong>Mono Start</strong> atau <strong>Colour Start</strong>. Cek pola nosel kembali setelah siklus selesai.</li>
+                    </ol>
+                </details>
+                <details class="guide">
+                    <summary>Selaraskan kepala cetak</summary>
+                    <ol>
+                        <li>Pilih <strong>Menu → Maintenance → ImproveQuality → Alignment</strong>, lalu tekan <strong>Mono Start</strong> atau <strong>Colour Start</strong>.</li>
+                        <li>Untuk setiap pola, pilih angka <strong>1–9</strong> dengan garis vertikal yang paling sedikit terlihat. Konfirmasikan dengan <strong>OK</strong>, lalu tekan <strong>Stop/Exit</strong> setelah pola terakhir.</li>
+                    </ol>
+                </details>
+                <details class="guide">
+                    <summary>Koreksi pengumpanan kertas</summary>
+                    <p>Jika muncul garis vertikal, pilih <strong>Menu → Maintenance → ImproveQuality → Correct Feed</strong>. Tekan <strong>Mono Start</strong> atau <strong>Colour Start</strong>, lalu ikuti petunjuk LCD.</p>
+                </details>
+                <details class="guide">
+                    <summary>Lihat level tinta</summary>
+                    <p>Periksa keempat tangki melalui jendela di bodi printer. Isi ulang tangki yang mencapai garis minimum dan konfirmasikan warna yang diisi pada LCD.</p>
+                </details>
+            </article>
+            <article class="card">
+                <h2>Kertas dan fotokopi</h2>
+                <details class="guide">
+                    <summary>Gunakan slot pengumpanan manual</summary>
+                    <p>Sebelum mulai mencetak, buka slot, angkat penopangnya, dan atur pemandu. Masukkan satu lembar dengan sisi cetak menghadap ke atas sampai rol menariknya. Printer memilih slot ini otomatis. Untuk beberapa halaman, tunggu LCD meminta lembar berikutnya dan tekan <strong>OK</strong> setelah memasukkannya.</p>
+                </details>
+                <details class="guide">
+                    <summary>Fotokopi dari panel</summary>
+                    <p>Letakkan dokumen menghadap ke bawah di sudut kiri atas kaca. Tekan <strong>Number of Copies</strong> berulang untuk memilih jumlah. Gunakan <strong>Copy/Scan Options</strong> untuk tata letak atau skala, lalu <strong>Mono Start</strong> atau <strong>Colour Start</strong>.</p>
+                </details>
+                <details class="guide">
+                    <summary>Kurangi noda pada fotokopi</summary>
+                    <p>Buka <strong>Menu → Maintenance → Print Setting</strong>. Pilih <strong>ReduceSmudging</strong> untuk hasil tercoreng atau <strong>Slow Drying</strong> jika tinta di kertas biasa lambat kering. Pilihan panel ini berlaku untuk operasi dari mesin, termasuk fotokopi, dan mengurangi kecepatan.</p>
+                </details>
+                <div class="manual-links">
+                    <a href="https://support.brother.com/g/s/id/htmldoc/mfc/cv_dcp310/idn/manual/index.html#GUID-47F1B460-CBDF-4AEF-AF25-32BD1B6A56CA_98" target="_blank" rel="noreferrer">Manual Brother Indonesia</a>
+                    <a href="https://support.brother.com/g/s/id/htmldoc/mfc/cv_dcp310/asoce/index.html?c=id&amp;lang=en&amp;prod=dcpt310_all&amp;broug=in" target="_blank" rel="noreferrer">Panduan Brother Inggris</a>
+                </div>
+            </article>
+            <form class="card" id="quota-form">
+                <h2>Kuota halaman</h2>
+                <p class="muted">Terapkan batas per pengguna pada antrean yang dipilih. CUPS memerlukan akses administrator untuk perubahan ini.</p>
+                <div class="fields">
+                    <label>Batas halaman<input type="number" name="pages" min="0" max="2147483647" placeholder="0 untuk tanpa batas" required></label>
+                    <label>Periode (jam)<input type="number" name="hours" min="1" max="596523" value="24" required></label>
+                </div>
+                <button type="submit" class="quiet" id="save-quota">Terapkan kuota</button>
+            </form>
+        </section>
+    </main>
+
+    <dialog id="release-dialog" aria-labelledby="release-title" aria-describedby="release-help">
+        <form id="release-form">
+            <h2 id="release-title">Lepaskan PDF</h2>
+            <p class="muted" id="release-help"></p>
+            <label>PIN<input name="pin" type="password" inputmode="numeric" minlength="6" maxlength="12" pattern="[0-9]{6,12}" autocomplete="off" required></label>
+            <p id="release-error" class="inline-error" role="alert" hidden></p>
+            <div class="form-actions"><button type="button" class="quiet" id="close-release">Batal</button><button type="submit" class="primary">Kirim ke printer</button></div>
+        </form>
+    </dialog>
+</body>
+</html>
